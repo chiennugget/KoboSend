@@ -1,0 +1,8 @@
+# include .env, .venv/, __pycache__/, uploads/
+.env
+.venv/
+__pycache__/
+uploads/
+*.db
+.DS_Store
+.vscode

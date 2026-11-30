@@ -1,0 +1,43 @@
+{% extends "layout.html" %}
+
+{% block title %}Library{% endblock %}
+
+{% block main %}
+    <h1 class="h3 mb-3">Library</h1>
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Author</th>
+                    <th>Progress</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Placeholder rows. In step 4, replace with a loop over books from the DB:
+                     {% raw %}{% for book in books %} ... {% endfor %}{% endraw %} -->
+                <tr>
+                    <td>Placeholder Book One</td>
+                    <td>Jane Author</td>
+                    <td>
+                        <div class="progress" role="progressbar" aria-valuenow="40" aria-valuemin="0" aria-valuemax="100">
+                            <div class="progress-bar" style="width: 40%">40%</div>
+                        </div>
+                    </td>
+                    <td><button class="btn btn-sm btn-outline-primary" type="button">Send</button></td>
+                </tr>
+                <tr>
+                    <td>Placeholder Book Two</td>
+                    <td>John Writer</td>
+                    <td>
+                        <div class="progress" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                            <div class="progress-bar" style="width: 0%"></div>
+                        </div>
+                    </td>
+                    <td><button class="btn btn-sm btn-outline-primary" type="button">Send</button></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

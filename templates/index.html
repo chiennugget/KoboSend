@@ -1,0 +1,16 @@
+{% extends "layout.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block main %}
+    <div class="py-5 text-center">
+        <h1 class="display-5 fw-bold">Your books, synced to your Kobo.</h1>
+        <p class="lead col-md-8 mx-auto">
+            Upload a book here, press Send, and it lands on your Kobo the next time it checks in.
+        </p>
+        <div class="d-flex gap-2 justify-content-center">
+            <a class="btn btn-primary btn-lg" href="{{ url_for('upload') }}">Upload a book</a>
+            <a class="btn btn-outline-secondary btn-lg" href="{{ url_for('pair') }}">Pair your Kobo</a>
+        </div>
+    </div>
+{% endblock %}

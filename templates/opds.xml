@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <id>urn:kobo-app:catalog</id>
+  <title>My Kobo Library</title>
+  <updated>2026-11-30T12:00:00Z</updated>
+
+  {% for book_id, book in books.items() %}
+
+  <entry>
+    <id>urn:kobo-app:book:{{ book_id }}</id>
+    <title>{{ book.title }}</title>
+    <author><name>{{ book.author }}</name></author>
+    <updated>{{ book.updated }}</updated>
+    <link rel="http://opds-spec.org/acquisition"
+          href="{{ url_for('opds_download', token=token, book_id=book_id) }}"
+          type="application/epub+zip"/>
+  </entry>
+  {% endfor %}
+</feed>

@@ -1,0 +1,11 @@
+# Web framework
+flask==3.0.3
+
+# Loading secrets/config from a .env file
+python-dotenv==1.0.1
+
+# HTTP calls to external APIs (e.g. pushing highlights to Notion/Readwise)
+requests==2.32.3
+
+# Production server for deployment (Render, Railway, etc.)
+gunicorn==22.0.0
