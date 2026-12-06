@@ -1,0 +1,8 @@
+CREATE TABLE books (
+    id INTEGER PRIMARY KEY,
+    title TEXT NOT NULL,
+    author TEXT,
+    filename TEXT UNIQUE NOT NULL,
+    file_hash TEXT UNIQUE NOT NULL,
+    uploaded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

@@ -1,6 +1,7 @@
 import hmac
 import os
 import uuid
+import sqlite3
 
 from dotenv import load_dotenv
 from flask import (
@@ -39,6 +40,8 @@ app.config["MAX_CONTENT_LENGTH"] = 100 * 1024 * 1024
 UPLOAD_FOLDER = os.path.join(app.root_path, "uploads")
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
+
+DATABASE = os.path.join(app.root_path, "library.db")
 
 ALLOWED_EXTENSIONS = (
  ".epub", ".pdf", 
@@ -110,7 +113,11 @@ def upload():
 
 @app.route("/library")
 def library():
-    return render_template("library.html")
+    con = get_db()
+    books = con.execute("SELECT * FROM books").fetchall()
+    con.close()
+    
+    return render_template("library.html", books=books)
 
 
 @app.route("/pair", methods=["GET", "POST"])
@@ -122,6 +129,14 @@ def check_token(token):
     
     if not hmac.compare_digest(token.encode(),OPDS_TOKEN.encode()):
         abort(404)
+        
+def get_db():
+    con = sqlite3.connect(DATABASE)
+    con.row_factory = sqlite3.Row
+    return con
+
+    
+    
 
 
 @app.route("/opds/<token>")
