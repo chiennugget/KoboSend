@@ -4,15 +4,15 @@
   <title>My Kobo Library</title>
   <updated>2026-11-30T12:00:00Z</updated>
 
-  {% for book_id, book in books.items() %}
+  {% for book in books %}
 
   <entry>
-    <id>urn:kobo-app:book:{{ book_id }}</id>
+    <id>urn:kobo-app:book:{{ book.id }}</id>
     <title>{{ book.title }}</title>
-    <author><name>{{ book.author }}</name></author>
-    <updated>{{ book.updated }}</updated>
+    <author><name>{{ book.author or "Unknown"}}</name></author>
+    <updated>{{ book.uploaded_at.replace(" ", "T") }}Z</updated>
     <link rel="http://opds-spec.org/acquisition"
-          href="{{ url_for('opds_download', token=token, book_id=book_id) }}"
+          href="{{ url_for('opds_download', token=token, book_id=book.id) }}"
           type="application/epub+zip"/>
   </entry>
   {% endfor %}

@@ -2,6 +2,8 @@ import hmac
 import os
 import uuid
 import sqlite3
+import hashlib
+import ebookmeta
 
 from dotenv import load_dotenv
 from flask import (
@@ -23,15 +25,6 @@ app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
 OPDS_TOKEN = os.environ["OPDS_TOKEN"]  # must come after load_dotenv()
 
-# Temporary: the database replaces this later
-BOOKS = {
-    1: {
-        "title": "Project Hail Mary",
-        "author": "Andy Weir",
-        "filename": "Project_Hail_Mary_Andy_Weir_z-library.sk_1lib.sk_z-lib.sk.epub",
-        "updated": "2026-11-30T12:00:00Z",
-    },
-}
 
 # Reject uploads over 100 MB (Flask returns 413)
 app.config["MAX_CONTENT_LENGTH"] = 100 * 1024 * 1024
@@ -53,7 +46,7 @@ ALLOWED_EXTENSIONS = (
 
 @app.errorhandler(413)
 def handle_file_too_large(e):
-  flash('File is too large. Maximum allowed size is 100 MB.', 'error')
+  flash('File is too large. Maximum allowed size is 100 MB.', 'danger')
   # Redirect back to the form or upload page
   return redirect(url_for("upload"))
     
@@ -100,8 +93,44 @@ def upload():
 
         save_path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
         file.save(save_path)
-
-        # TODO: hand the path to a function in kobo.py
+        
+        # filehash
+        with open(save_path, "rb") as f:
+            digest = hashlib.file_digest(f, "sha256")
+        file_hash = digest.hexdigest()
+        
+        # author/title
+        author = None
+        title = base
+        
+        try:
+            meta = ebookmeta.get_metadata(save_path)
+            if meta.author_list:
+                author = meta.author_list_to_string()
+            if meta.title:
+                title = meta.title
+        except Exception as e:
+            print(e)
+            pass
+            
+        
+        
+        # Insert into library.db 
+        con = get_db()
+        try:
+            con.execute("INSERT INTO books (title, author, filename, file_hash) VALUES (?,?,?,?)", (title, author, filename, file_hash))
+            con.commit()
+        
+        except sqlite3.IntegrityError:
+            os.remove(save_path)
+            flash("The file has already been uploaded.", "danger")
+            return redirect(url_for("library"))
+        
+        finally:
+            con.close()
+        
+        
+        
         flash(f"Uploaded {filename}", "success")
         return redirect(url_for("library"))
 
@@ -142,18 +171,29 @@ def get_db():
 @app.route("/opds/<token>")
 def opds_feed(token):
     check_token(token)
-    xml = render_template("opds.xml", books=BOOKS, token=token)
+    
+    con = get_db()
+    books = con.execute("SELECT * FROM books").fetchall()
+    con.close()
+    
+    xml = render_template("opds.xml", books=books, token=token)
     return xml, 200, {"Content-Type": "application/atom+xml;profile=opds-catalog;kind=acquisition"}
 
 
 @app.route("/opds/<token>/book/<int:book_id>")
 def opds_download(token, book_id):
     check_token(token)
-    if book_id not in BOOKS:
+    
+    con = get_db()
+    book = con.execute("SELECT * FROM books WHERE id = ?", (book_id,)).fetchone()
+    con.close()
+
+    if book is None:
         abort(404)
-    return send_from_directory(UPLOAD_FOLDER, BOOKS[book_id]["filename"], mimetype="application/epub+zip", as_attachment=True)
+        
+    return send_from_directory(UPLOAD_FOLDER, book["filename"], mimetype="application/epub+zip", as_attachment=True)
 
 
 if __name__ == "__main__":
     # TODO: run the app in debug mode
-    ...
+    ... 
