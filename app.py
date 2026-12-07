@@ -38,10 +38,16 @@ DATABASE = os.path.join(app.root_path, "library.db")
 
 ALLOWED_EXTENSIONS = (
  ".epub", ".pdf", 
- ".mobi", ".azw", ".azw3", ".kfx", 
+ ".mobi", ".azw", ".azw3", 
  ".cbz", ".cbr", ".djvu", 
  ".fb2", ".txt", ".rtf"  
 ) 
+
+MIMETYPES = {
+    ".epub": "application/epub+zip", 
+    ".pdf": "application/pdf",
+    ".mobi": "application/x-mobipocket-ebook"
+}
 
 
 @app.errorhandler(413)
@@ -164,6 +170,13 @@ def get_db():
     con.row_factory = sqlite3.Row
     return con
 
+def get_mimetype(filename):
+    root, ext = os.path.splitext(filename)
+    ext = ext.lower()
+    mimetype = MIMETYPES.get(ext, "application/octet-stream")
+    return mimetype
+    
+    
     
     
 
@@ -176,7 +189,7 @@ def opds_feed(token):
     books = con.execute("SELECT * FROM books").fetchall()
     con.close()
     
-    xml = render_template("opds.xml", books=books, token=token)
+    xml = render_template("opds.xml", books=books, token=token, get_mimetype=get_mimetype)
     return xml, 200, {"Content-Type": "application/atom+xml;profile=opds-catalog;kind=acquisition"}
 
 
@@ -191,7 +204,7 @@ def opds_download(token, book_id):
     if book is None:
         abort(404)
         
-    return send_from_directory(UPLOAD_FOLDER, book["filename"], mimetype="application/epub+zip", as_attachment=True)
+    return send_from_directory(UPLOAD_FOLDER, book["filename"], mimetype=get_mimetype(book["filename"]), as_attachment=True)
 
 
 if __name__ == "__main__":

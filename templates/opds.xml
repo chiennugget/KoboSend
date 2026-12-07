@@ -13,7 +13,7 @@
     <updated>{{ book.uploaded_at.replace(" ", "T") }}Z</updated>
     <link rel="http://opds-spec.org/acquisition"
           href="{{ url_for('opds_download', token=token, book_id=book.id) }}"
-          type="application/epub+zip"/>
+          type="{{ get_mimetype(book.filename) }}" />
   </entry>
   {% endfor %}
 </feed>
