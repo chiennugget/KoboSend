@@ -4,6 +4,7 @@ import uuid
 import sqlite3
 import hashlib
 import ebookmeta
+import secrets
 
 from dotenv import load_dotenv
 from flask import (
@@ -23,7 +24,6 @@ load_dotenv()
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
-OPDS_TOKEN = os.environ["OPDS_TOKEN"]  # must come after load_dotenv()
 
 
 # Reject uploads over 100 MB (Flask returns 413)
@@ -157,18 +157,54 @@ def library():
 
 @app.route("/pair", methods=["GET", "POST"])
 def pair():
-    return render_template("pair.html")
+    if request.method == "POST":
+        # Generate token and hash for device
+        token = secrets.token_urlsafe() 
+        token_hash = hashlib.sha256(token.encode()).hexdigest()
+        
+        
+        # Get device name input 
+        device_name = request.form.get("device_name")
+
+        # Update table
+        con = get_db()
+        con.execute("INSERT INTO devices (token_hash, device_name) VALUES (?,?)", (token_hash, device_name))
+        con.commit()
+        con.close()
+        
+        link = url_for("opds_feed", token=token, _external=True)
+        
+        return render_template("pair_token.html", link=link)
+        
+    else:
+        return render_template("pair.html")
 
 
 def check_token(token): 
     
-    if not hmac.compare_digest(token.encode(),OPDS_TOKEN.encode()):
+    token_hash = hashlib.sha256(token.encode()).hexdigest()
+    
+    # Get token_hash from database
+    con = get_db()
+    hashes = con.execute("SELECT token_hash FROM devices").fetchall()
+    con.close()
+    
+    hash_there = False
+    
+    for row in hashes:
+        if hmac.compare_digest(row["token_hash"], token_hash):
+            hash_there = True
+            break
+        
+    if not hash_there:
         abort(404)
+
         
 def get_db():
     con = sqlite3.connect(DATABASE)
     con.row_factory = sqlite3.Row
     return con
+
 
 def get_mimetype(filename):
     root, ext = os.path.splitext(filename)
@@ -176,10 +212,6 @@ def get_mimetype(filename):
     mimetype = MIMETYPES.get(ext, "application/octet-stream")
     return mimetype
     
-    
-    
-    
-
 
 @app.route("/opds/<token>")
 def opds_feed(token):

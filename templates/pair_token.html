@@ -1,0 +1,15 @@
+{% extends "layout.html" %}
+
+{% block title %}Pair Token{% endblock %}
+
+{% block main %}
+    <div class="card mx-auto" style="max-width: 24rem;">
+        <div class="card-body">
+            <h1 class="h4 card-title">Pair your Kobo</h1>
+            <p class="text-body-secondary">Enter this into your Kobo OPDS link.</p>
+            <p>
+                {{ link }}
+            </p>
+        </div>
+    </div>
+{% endblock %}

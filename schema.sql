@@ -6,3 +6,9 @@ CREATE TABLE books (
     file_hash TEXT UNIQUE NOT NULL,
     uploaded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE devices (
+    id INTEGER PRIMARY KEY,
+    token_hash TEXT UNIQUE NOT NULL,
+    device_name TEXT NOT NULL
+);
