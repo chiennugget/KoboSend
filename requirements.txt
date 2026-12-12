@@ -10,4 +10,4 @@ requests==2.32.3
 # Production server for deployment (Render, Railway, etc.)
 gunicorn==22.0.0
 
-ebookmeta
+ebookmeta==1.2.11

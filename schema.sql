@@ -10,5 +10,6 @@ CREATE TABLE books (
 CREATE TABLE devices (
     id INTEGER PRIMARY KEY,
     token_hash TEXT UNIQUE NOT NULL,
-    device_name TEXT NOT NULL
+    device_name TEXT NOT NULL,
+    device_type TEXT NOT NULL DEFAULT 'kobo'
 );
