@@ -4,7 +4,7 @@ import os
 import secrets
 import sqlite3
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from functools import wraps
 
 import ebookmeta
@@ -232,8 +232,9 @@ def upload():
 @app.route("/library")
 @browser_required
 def library():
+    # Newest first, same order as the Kobo's feed
     con = get_db()
-    books = con.execute("SELECT * FROM books").fetchall()
+    books = con.execute("SELECT * FROM books ORDER BY uploaded_at DESC, id DESC").fetchall()
     con.close()
 
     return render_template("library.html", books=books)
@@ -262,11 +263,21 @@ def opds_feed(token):
     if not check_token(token, "kobo"):
         abort(404)
 
+    # Newest first, so a just-uploaded book is at the top on the Kobo.
+    # id breaks ties: uploaded_at only has one-second precision
     con = get_db()
-    books = con.execute("SELECT * FROM books").fetchall()
+    books = con.execute("SELECT * FROM books ORDER BY uploaded_at DESC, id DESC").fetchall()
     con.close()
 
-    xml = render_template("opds.xml", books=books, token=token, get_mimetype=get_mimetype)
+    # The feed changed when the newest book arrived; an empty library uses "now"
+    if books:
+        feed_updated = books[0]["uploaded_at"].replace(" ", "T") + "Z"
+    else:
+        feed_updated = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    xml = render_template(
+        "opds.xml", books=books, token=token, feed_updated=feed_updated, get_mimetype=get_mimetype
+    )
     return xml, 200, {"Content-Type": "application/atom+xml;profile=opds-catalog;kind=acquisition"}
 
 
