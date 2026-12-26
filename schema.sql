@@ -13,3 +13,9 @@ CREATE TABLE devices (
     device_name TEXT NOT NULL,
     device_type TEXT NOT NULL DEFAULT 'kobo'
 );
+
+CREATE TABLE transfers (
+    id INTEGER PRIMARY KEY,
+    code TEXT UNIQUE NOT NULL,
+    expires_at TEXT NOT NULL DEFAULT (datetime('now', '+15 minutes'))
+);

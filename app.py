@@ -63,6 +63,10 @@ MIMETYPES = {
     ".rtf": "application/rtf",
 }
 
+# Transfer codes: no 0/O or 1/I/L, which look alike on the Kobo's screen
+CODE_LETTERS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
+CODE_LENGTH = 5
+
 
 # ---------- Helpers ----------
 
@@ -170,6 +174,38 @@ def save_book(file):
     return None
 
 
+def make_code():
+    """Return a random code, such as K7RMX."""
+    return "".join(secrets.choice(CODE_LETTERS) for _ in range(CODE_LENGTH))
+
+
+def create_transfer():
+    """Save a new transfer and return its code. It expires after 15 minutes (see schema.sql)."""
+    con = get_db()
+    try:
+        while True:
+            code = make_code()
+            try:
+                con.execute("INSERT INTO transfers (code) VALUES (?)", (code,))
+                con.commit()
+                return code
+            except sqlite3.IntegrityError:
+                pass  # code already in use: try another one
+    finally:
+        con.close()
+
+
+def get_transfer(code):
+    """Return the transfer with this code, or None if it's wrong or expired."""
+    con = get_db()
+    transfer = con.execute(
+        "SELECT * FROM transfers WHERE code = ? AND expires_at > datetime('now')",
+        (code.upper(),),
+    ).fetchone()
+    con.close()
+    return transfer
+
+
 # ---------- Errors ----------
 
 @app.errorhandler(413)
@@ -255,6 +291,50 @@ def pair():
         return render_template("pair_token.html", link=link)
 
     return render_template("pair.html")
+
+
+# ---------- Kobo pages (opened in the Kobo's own browser) ----------
+
+@app.route("/k")
+def kobo_start():
+    # Redirect, so the code is in the address and reloading keeps the same one
+    return redirect(url_for("kobo_page", code=create_transfer()))
+
+
+@app.route("/k/<code>")
+def kobo_page(code):
+    transfer = get_transfer(code)
+    if transfer is None:
+        return redirect(url_for("kobo_start"))
+
+    # TODO: replace [] with the books sent to this transfer
+    return render_template("kobo.html", code=transfer["code"], books=[])
+
+
+# ---------- Kobo download test ----------
+# TODO: delete kobotest(), get_book() and templates/kobotest.html after the test.
+#       They let anyone on the Wi-Fi download books.
+
+@app.route("/kobotest", methods=["GET"])
+def kobotest():
+    return render_template("kobotest.html")
+
+
+@app.route("/get/<int:book_id>/<filename>")
+def get_book(book_id, filename):
+    con = get_db()
+    book = con.execute("SELECT * FROM books WHERE id = ?", (book_id,)).fetchone()
+    con.close()
+
+    if book is None:
+        abort(404)
+
+    return send_from_directory(
+        UPLOAD_FOLDER,
+        book["filename"],
+        mimetype=get_mimetype(book["filename"]),
+        as_attachment=True,
+    )
 
 
 # ---------- OPDS (for KOReader on the Kobo) ----------
