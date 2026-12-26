@@ -119,11 +119,62 @@ def browser_required(f):
     return decorated_function
 
 
+def save_book(file):
+    """Save one uploaded book. Returns an error message, or None if it worked."""
+    # Take the extension from the original name: secure_filename() removes
+    # non-English letters, so "三体.epub" would lose its dot and be rejected
+    base, ext = os.path.splitext(file.filename)
+    ext = ext.lower()
+    if ext not in MIMETYPES:
+        return f"{file.filename}: this file type isn't supported"
+
+    # If the name is taken, try book_1.epub, book_2.epub, ...
+    safe_base = secure_filename(base) or uuid.uuid4().hex
+    filename = safe_base + ext
+    counter = 1
+    while os.path.exists(os.path.join(UPLOAD_FOLDER, filename)):
+        filename = f"{safe_base}_{counter}{ext}"
+        counter += 1
+
+    save_path = os.path.join(UPLOAD_FOLDER, filename)
+    file.save(save_path)
+
+    with open(save_path, "rb") as f:
+        file_hash = hashlib.file_digest(f, "sha256").hexdigest()
+
+    # Read title and author; fall back to the filename and no author
+    title = base
+    author = None
+    try:
+        meta = ebookmeta.get_metadata(save_path)
+        if meta.author_list:
+            author = meta.author_list_to_string()
+        if meta.title:
+            title = meta.title
+    except Exception:
+        pass
+
+    con = get_db()
+    try:
+        con.execute(
+            "INSERT INTO books (title, author, filename, file_hash) VALUES (?, ?, ?, ?)",
+            (title, author, filename, file_hash),
+        )
+        con.commit()
+    except sqlite3.IntegrityError:
+        os.remove(save_path)
+        return f"{file.filename}: already uploaded"
+    finally:
+        con.close()
+
+    return None
+
+
 # ---------- Errors ----------
 
 @app.errorhandler(413)
 def handle_file_too_large(e):
-    flash("File is too large. Maximum allowed size is 100 MB.", "danger")
+    flash("Those books add up to more than 100 MB. Send them in smaller batches.", "danger")
     return redirect(url_for("upload"))
 
 
@@ -159,71 +210,22 @@ def setup():
 @browser_required
 def upload():
     if request.method == "POST":
-        # 1. Check the file part is in the request
-        if "file" not in request.files:
-            flash("No file part", "danger")
+        # An empty file picker still sends one file with a blank name, so skip those
+        files = [f for f in request.files.getlist("files") if f.filename]
+        if not files:
+            flash("Choose at least one book.", "danger")
             return redirect(url_for("upload"))
 
-        file = request.files["file"]
+        saved = 0
+        for file in files:
+            error = save_book(file)
+            if error:
+                flash(error, "danger")
+            else:
+                saved += 1
 
-        # 2. Check the user actually selected a file
-        if file.filename == "":
-            flash("No file selected", "danger")
-            return redirect(url_for("upload"))
-
-        # 3. Sanitize the filename; fall back to a random name if nothing survives
-        filename = secure_filename(file.filename)
-        if not filename or filename.startswith("."):
-            ext = os.path.splitext(file.filename)[1].lower()
-            filename = uuid.uuid4().hex + ext
-
-        # 4. Reject file types we don't support (before touching the disk)
-        base, ext = os.path.splitext(filename)
-        if ext.lower() not in MIMETYPES:
-            flash("Not a valid file type", "danger")
-            return redirect(url_for("upload"))
-
-        # 5. If the name is taken, try book_1.epub, book_2.epub, ...
-        counter = 1
-        while os.path.exists(os.path.join(UPLOAD_FOLDER, filename)):
-            filename = f"{base}_{counter}{ext}"
-            counter += 1
-
-        save_path = os.path.join(UPLOAD_FOLDER, filename)
-        file.save(save_path)
-
-        # 6. Fingerprint the file, so the same book can't be added twice
-        with open(save_path, "rb") as f:
-            file_hash = hashlib.file_digest(f, "sha256").hexdigest()
-
-        # 7. Read title and author; fall back to the filename and no author
-        title = base
-        author = None
-        try:
-            meta = ebookmeta.get_metadata(save_path)
-            if meta.author_list:
-                author = meta.author_list_to_string()
-            if meta.title:
-                title = meta.title
-        except Exception:
-            pass  # unsupported format or broken metadata: keep the fallbacks
-
-        # 8. Save to the database; UNIQUE(file_hash) rejects duplicates
-        con = get_db()
-        try:
-            con.execute(
-                "INSERT INTO books (title, author, filename, file_hash) VALUES (?, ?, ?, ?)",
-                (title, author, filename, file_hash),
-            )
-            con.commit()
-        except sqlite3.IntegrityError:
-            os.remove(save_path)
-            flash("The file has already been uploaded.", "danger")
-            return redirect(url_for("library"))
-        finally:
-            con.close()
-
-        flash(f"Uploaded {filename}", "success")
+        if saved:
+            flash(f"Books uploaded: {saved}", "success")
         return redirect(url_for("library"))
 
     return render_template("upload.html")
@@ -232,7 +234,6 @@ def upload():
 @app.route("/library")
 @browser_required
 def library():
-    # Newest first, same order as the Kobo's feed
     con = get_db()
     books = con.execute("SELECT * FROM books ORDER BY uploaded_at DESC, id DESC").fetchall()
     con.close()
@@ -263,8 +264,6 @@ def opds_feed(token):
     if not check_token(token, "kobo"):
         abort(404)
 
-    # Newest first, so a just-uploaded book is at the top on the Kobo.
-    # id breaks ties: uploaded_at only has one-second precision
     con = get_db()
     books = con.execute("SELECT * FROM books ORDER BY uploaded_at DESC, id DESC").fetchall()
     con.close()

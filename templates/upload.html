@@ -10,7 +10,8 @@
             <!-- multipart/form-data is required for file uploads; Flask reads it as request.files["file"] -->
             <form action="{{ url_for('upload') }}" method="post" enctype="multipart/form-data">
                 <div class="mb-3">
-                    <input class="form-control" type="file" name="file" accept=".epub,.pdf,.cbz,.mobi" required>
+                    <input class="form-control" type="file" name="files" multiple
+                           accept=".epub,.pdf,.mobi,.cbz,.cbr,.txt,.rtf" required>
                 </div>
                 <button class="btn btn-primary" type="submit">Upload</button>
             </form>
