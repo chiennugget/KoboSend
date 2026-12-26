@@ -55,6 +55,12 @@ cat > /etc/caddy/sites/sendtokobo.caddy <<CADDY
 $domain {
 	reverse_proxy 127.0.0.1:8001
 }
+
+# Send http:// visitors to https:// with a 301. Caddy's own redirect is a 308, which
+# the Kobo's old browser doesn't know: it shows a blank page
+http://$domain {
+	redir https://$domain{uri} 301
+}
 CADDY
 grep -q '^import /etc/caddy/sites/' /etc/caddy/Caddyfile || {
     cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.before-sendtokobo
