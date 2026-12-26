@@ -19,3 +19,11 @@ CREATE TABLE transfers (
     code TEXT UNIQUE NOT NULL,
     expires_at TEXT NOT NULL DEFAULT (datetime('now', '+15 minutes'))
 );
+
+CREATE TABLE sent_books (
+    id INTEGER PRIMARY KEY,
+    title TEXT NOT NULL,
+    original_name TEXT NOT NULL,
+    stored_name TEXT UNIQUE NOT NULL,
+    transfer_id INTEGER NOT NULL REFERENCES transfers(id)
+);
