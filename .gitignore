@@ -6,6 +6,6 @@ uploads/
 *.db
 .DS_Store
 .vscode
-handoff.md
-CS50_PROGRESS.md
 v2/
+
+.pytest_cache/

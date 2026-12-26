@@ -4,16 +4,44 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Send to Kobo</title>
+    <!-- While waiting, reload every 10 seconds. Stop once there are books, so a download isn't interrupted -->
     {% if not books %}<meta http-equiv="refresh" content="10">{% endif %}
+    <!-- Plain styles and no layout.html: the Kobo's browser is old, slow and black and white -->
     <style>
-        body { font-family: sans-serif; margin: 20px; color: #000; background: #fff; }
-        .code { font-size: 48px; font-weight: bold; text-align: center; }
-        .book { display: block; padding: 20px 0; border-bottom: 1px solid #000; font-size: 22px; color: #000; }
+        body { font-family: sans-serif; margin: 20px; font-size: 20px; color: #000; background: #fff; text-align: center; }
+        a { color: #000; }
+        .code { font-family: monospace; font-size: 56px; font-weight: bold; margin: 16px 0; }
+        .qr { margin: 0 auto; border-collapse: collapse; }
+        .qr td { width: 6px; height: 6px; padding: 0; font-size: 0; line-height: 0; }
+        .qr .dark { background: #000; }
+        .book { display: block; padding: 22px 8px; border-bottom: 2px solid #000; font-size: 24px; text-align: left; }
+        .button { display: inline-block; margin-top: 24px; padding: 16px 32px; border: 2px solid #000; text-decoration: none; }
     </style>
 </head>
 <body>
-    <p class="code">{{ code }}</p>
-    {# your book links go here: <a class="book" href="...">title</a> #}
-    <p><a class="book" href="">Refresh</a></p>
+    {% for message in get_flashed_messages() %}
+        <p>{{ message }}</p>
+    {% endfor %}
+
+    {% if books %}
+        <p>Tap a book to download it.</p>
+        {% for book in books %}
+            <a class="book" href="{{ url_for('kobo_download', code=code, book_id=book.id, filename=book.original_name) }}">{{ book.title }}</a>
+        {% endfor %}
+        <p>To add more books, use the code <strong>{{ code }}</strong>.</p>
+    {% else %}
+        <p>Scan this with your phone:</p>
+        <!-- The QR code is a table of small squares, because the Kobo didn't show it as a picture -->
+        <table class="qr">
+            {% for row in qr_code %}
+                <tr>{% for square in row %}<td{% if square %} class="dark"{% endif %}></td>{% endfor %}</tr>
+            {% endfor %}
+        </table>
+        <p>or go to {{ site_address }} and enter</p>
+        <p class="code">{{ code }}</p>
+        <p>Your books will appear here.</p>
+    {% endif %}
+
+    <a class="button" href="{{ url_for('kobo_page', code=code) }}">Refresh</a>
 </body>
 </html>

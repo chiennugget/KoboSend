@@ -1,1 +1,0 @@
-# reading .adds/koreader/settings/statistics.sqlite3 logic

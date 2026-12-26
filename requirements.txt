@@ -1,13 +1,11 @@
 # Web framework
 flask==3.0.3
 
-# Loading secrets/config from a .env file
+# Loads the settings in .env
 python-dotenv==1.0.1
 
-# HTTP calls to external APIs (e.g. pushing highlights to Notion/Readwise)
-requests==2.32.3
+# Draws the QR code
+segno==1.6.6
 
-# Production server for deployment (Render, Railway, etc.)
-gunicorn==22.0.0
-
-ebookmeta==1.2.11
+# Runs the app on the server
+gunicorn==23.0.0

@@ -1,0 +1,24 @@
+[Unit]
+Description=Send to Kobo
+After=network.target
+
+[Service]
+User=sendtokobo
+WorkingDirectory=/opt/sendtokobo
+# The database and books live in /var/lib/sendtokobo, which systemd creates
+StateDirectory=sendtokobo
+StateDirectoryMode=0700
+Environment=DATA_FOLDER=/var/lib/sendtokobo
+ExecStart=/opt/sendtokobo/.venv/bin/gunicorn app:app --bind 127.0.0.1:8001 --workers 1 --threads 8 --timeout 180
+Restart=always
+RestartSec=3
+# Uploaded books are untrusted, so the app can only write to its own data folder
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+# Leave enough memory for anything else on the server
+MemoryMax=400M
+
+[Install]
+WantedBy=multi-user.target

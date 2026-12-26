@@ -1,7 +1,30 @@
+/* One narrow column: the site is mostly used on a phone */
+main.container {
+    max-width: 34rem;
+}
 
-/* Keep the navbar above page content */
-.navbar {
-    position: sticky;
-    top: 0;
-    z-index: 1000;
+.steps {
+    margin: 1.5rem 0;
+    padding-left: 1.25rem;
+}
+
+.steps li {
+    margin-bottom: 1.5rem;
+}
+
+/* Let a long address wrap instead of running off a phone's screen */
+.address {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+/* Evenly spaced letters make a code easier to compare with the Kobo's screen */
+.code,
+.code-box {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    letter-spacing: 0.1em;
+}
+
+.code-box {
+    text-transform: uppercase;
 }

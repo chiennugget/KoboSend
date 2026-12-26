@@ -1,0 +1,39 @@
+{% extends "layout.html" %}
+
+{% block title %}Send{% endblock %}
+
+{% block main %}
+    <h1 class="h3">Send to <span class="code">{{ code }}</span></h1>
+    <p class="text-body-secondary">Check that your Kobo shows the same code.</p>
+
+    <!-- multipart/form-data is required for file uploads; Flask reads them as request.files -->
+    <form id="send-form" action="{{ url_for('send', code=code) }}" method="post" enctype="multipart/form-data"
+          data-max-bytes="{{ max_bytes }}">
+        <div class="mb-3">
+            <label class="form-label" for="files">Books</label>
+            <input class="form-control form-control-lg" type="file" id="files" name="files" multiple
+                   accept="{{ file_types }}" required>
+            <div class="form-text">EPUB, PDF, MOBI, CBZ, CBR, TXT or RTF, up to 100 MB at a time.</div>
+        </div>
+        <p id="too-large" class="text-danger" role="alert" hidden>
+            Those books add up to more than 100 MB. Send them in smaller batches.
+        </p>
+        <button class="btn btn-primary btn-lg w-100" type="submit">Send</button>
+    </form>
+
+    {% if books %}
+        <h2 class="h5 mt-5">Ready on the Kobo</h2>
+        <ul class="list-group">
+            {% for book in books %}
+                <li class="list-group-item">{{ book.title }}</li>
+            {% endfor %}
+        </ul>
+        <p class="text-body-secondary small mt-2">
+            Download them within 15 minutes. If a book is missing on the Kobo, tap Refresh there.
+        </p>
+    {% endif %}
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+{% endblock %}
