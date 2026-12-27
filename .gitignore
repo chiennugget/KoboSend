@@ -9,3 +9,8 @@ uploads/
 v2/
 
 .pytest_cache/
+
+# Working notes stay on the Mac
+HANDOFF.md
+SPEC.md
+CS50_PROGRESS.md
